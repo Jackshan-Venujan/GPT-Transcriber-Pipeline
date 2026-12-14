@@ -1,0 +1,122 @@
+# Sources for the Sri Lankan Tamil speech dataset.
+#
+# TRUSTED sources (processed straight away):
+#   youtube_channels, podcast_feeds, approved_channels
+# CANDIDATES (only processed after you approve them with `podcast_pipeline.py channels`):
+#   everything found by youtube_queries and podcast_searches
+#
+# Whisper cannot tell Sri Lankan Tamil from Indian Tamil, so keeping the dataset Sri Lankan
+# depends on these lists. Only add a channel after listening to it.
+
+# Target share of each category (relative weights)
+category_shares:
+  conversation: 0.40   # podcasts, interviews, talk shows, discussions
+  everyday: 0.25       # vlogs, street interviews, cooking, travel, village life
+  drama: 0.15          # short films, web series, comedy sketches
+  news: 0.10           # news discussions, political talk shows, current affairs
+  meetings: 0.05       # meetings, panels, seminars, lectures
+
+# Trusted YouTube channels, by category. Use the channel's /videos URL, e.g.
+#   - https://www.youtube.com/@SomeJaffnaChannel/videos
+#   - https://www.youtube.com/channel/UCxxxxxxxxxxxxxxxxxxxxxx/videos
+youtube_channels:
+  conversation: []
+  everyday: []
+  drama: []
+  news: []
+  meetings: []
+
+# Single YouTube videos or playlists you picked by hand, by category. Trusted, and title
+# filters are not applied. Any category name works; add it to category_shares too.
+# Replace [] with a list, for example:
+#   conversation:
+#     - https://www.youtube.com/watch?v=xxxxxxxxxxx
+#     - https://www.youtube.com/playlist?list=PLxxxxxxxxxxxxxxxx
+youtube_videos:
+  conversation:
+    - https://www.youtube.com/watch?v=5cFfNWJgwSQ&t=8s
+  everyday: []
+  drama: []
+  news: []
+  meetings: []
+
+# Folders (or single files) of recordings on this computer: mp3, m4a, wav, mp4, mkv, ...
+# Subfolders are included. Your files are only read, never moved or deleted.
+# Replace [] with a list, for example:
+#   meetings:
+#     - C:/Users/you/Recordings/meetings
+local_folders:
+  meetings: []
+  conversation: []
+
+# Trusted podcast RSS feeds
+podcast_feeds: []
+
+# Channel ids (UC...), exact channel names, or feed URLs, approved or blocked by hand.
+# (`channels --apply` stores approvals in state.sqlite; this list is for ones you want kept in git.)
+approved_channels: []
+blocked_channels: []
+
+# AUTOMATIC SEARCHES ARE OFF.
+# Only what you list above (youtube_videos, youtube_channels, podcast_feeds, local_folders)
+# is downloaded, cut and transcribed. To turn searches back on, replace {} / [] below with
+# lists like the commented examples.
+youtube_queries: {}
+podcast_searches: []
+
+# Previous search terms, kept for reference:
+# youtube_queries:
+#   conversation:
+#     - இலங்கை தமிழ் podcast
+#     - Sri Lankan Tamil podcast
+#     - Jaffna Tamil podcast
+#     - யாழ்ப்பாணம் நேர்காணல்
+#     - Jaffna interview Tamil
+#     - Batticaloa Tamil interview
+#     - மட்டக்களப்பு நேர்காணல்
+#     - Eelam Tamil discussion
+#     - Sri Lanka Tamil talk show
+#     - Colombo Tamil podcast
+#     - Malayaga Tamil interview
+#     - Trincomalee Tamil interview
+#     - Vavuniya Tamil interview
+#     - Sri Lankan Tamil youtuber podcast English Tamil
+#   everyday:
+#     - Jaffna vlog Tamil
+#     - யாழ்ப்பாணம் vlog
+#     - Sri Lankan Tamil vlog
+#     - Batticaloa vlog Tamil
+#     - Jaffna street interview
+#     - Sri Lanka Tamil village life
+#     - Jaffna cooking Tamil
+#     - Hatton Tamil vlog
+#     - Mannar vlog Tamil
+#     - Kilinochchi vlog
+#   drama:
+#     - Jaffna short film
+#     - Sri Lankan Tamil short film
+#     - Eelam Tamil short film
+#     - Jaffna comedy
+#     - Sri Lankan Tamil web series
+#     - Batticaloa short film
+#   news:
+#     - இலங்கை தமிழ் அரசியல் கலந்துரையாடல்
+#     - Sri Lanka Tamil political discussion
+#     - Jaffna news discussion Tamil
+# podcast_searches:
+#   - Sri Lankan Tamil
+#   - இலங்கை தமிழ்
+#   - Jaffna
+#   - Eelam Tamil
+#   - Batticaloa
+
+# Regular expressions (case-insensitive) matched against title and channel name.
+exclude_titles:
+  - "#shorts"
+  - \blive\b
+  - "song|lyric|music video|பாடல்|cover song|karaoke|bgm|remix|DJ\\b"
+  - "trailer|teaser|promo"
+  - "\\bsinhala\\b|සිංහල"
+  - "tamil\\s*nadu|தமிழ்நாடு|chennai|சென்னை|madurai|coimbatore|kollywood|vijay tv|sun tv|zee tamil"
+  - "full movie|movie review|bigg boss|biggboss"
+  - "audiobook|asmr|meditation"

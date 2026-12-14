@@ -1,0 +1,20 @@
+# GPU (install the CUDA build of torch/torchaudio for your driver first)
+torch
+torchaudio
+silero-vad
+transformers
+pyannote.audio>=4.0
+# Downloading
+yt-dlp
+deno  # JavaScript runtime yt-dlp needs for YouTube
+requests
+# Data
+numpy
+soundfile
+pyyaml
+python-dotenv
+datasets
+huggingface_hub
+# Monitoring
+psutil
+nvidia-ml-py

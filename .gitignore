@@ -1,0 +1,55 @@
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Data (audio, clips, transcripts, pipeline state) ---
+work/
+data/
+*.webm
+*.m4a
+*.mp3
+*.wav
+*.flac
+*.opus
+*.sqlite
+*.sqlite-journal
+*.lock
+
+# --- Models and weights ---
+models/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.ckpt
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# --- Logs and monitoring output ---
+*.log
+monitor.csv
+
+# --- Hugging Face / tool caches ---
+.cache/
+wandb/
+
+# --- Editor / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+*:Zone.Identifier
