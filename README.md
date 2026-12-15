@@ -1,8 +1,8 @@
 # GPT Transcriber: Sri Lankan Tamil speech dataset builder
 
 This project builds a **Sri Lankan Tamil speech dataset** (pure Tamil and Tamil–English code-switched)
-from YouTube vlogs, podcasts, conversations and your own recordings. It then transcribes the clips,
-with speaker labels.
+from YouTube vlogs, podcasts, conversations and your own recordings. It then transcribes the clips
+(text only, no speaker labels).
 
 ```
  YouTube / podcasts / local files
@@ -14,8 +14,8 @@ with speaker labels.
     work/processed/clips/*.flac  +  metadata.jsonl
             │
             ▼
- 2. transcribe.py all ──────── GPU: who spoke when (pyannote)
-            │                  API: text for each speaker turn (OpenAI)
+ 2. transcribe.py all ──────── API: text for each clip (OpenAI)
+            │
             ▼
     work/processed/transcripts.jsonl
             │
@@ -24,8 +24,7 @@ with speaker labels.
 ```
 
 Hugging Face is **not** a data source. The audio only comes from the sources you list. The Hugging Face
-token is used to download the speaker-diarization model and, if you choose to, to upload the finished
-dataset.
+token is only used if you choose to upload the finished dataset.
 
 ---
 
@@ -38,7 +37,7 @@ dataset.
 | Python 3.12 | Included with Ubuntu 24.04 |
 | ffmpeg | `sudo apt install ffmpeg` |
 | Disk space | About 2 GB for models, plus space for audio (keep 100+ GB free for big runs) |
-| Hugging Face account | For the diarization model (free) |
+| Hugging Face account | Only to upload the dataset (free) |
 | OpenAI API key | For transcription (paid, billed per audio minute) |
 
 ---
@@ -83,7 +82,7 @@ your `.pt` file. The model path is set in `dataset/podcast_pipeline.py` (`Config
 
 ```bash
 cp .env.example .env
-nano .env          # fill in both values
+nano .env          # OPENAI_API_KEY is required; HF_TOKEN only for upload
 ```
 
 ```
@@ -94,18 +93,13 @@ OPENAI_API_KEY=sk-...
 **Never commit or share `.env`.**
 
 **Hugging Face token permissions.** Create the token at huggingface.co → Settings → Access Tokens →
-**Fine-grained**:
+**Fine-grained** (only needed if you will run `upload`):
 
 | Permission | Why |
 |---|---|
-| *Read access to contents of all public gated repos you can access* | Download the pyannote diarization model (**required**) |
-| Org `HelaAI` → *Read* and *Write access to contents/settings of all repos* | Only if you will run `upload` (your account needs the write role in HelaAI) |
+| Org `HelaAI` → *Read* and *Write access to contents/settings of all repos* | Run `upload` (your account needs the write role in HelaAI) |
 
 Leave everything else unticked.
-
-**Accept the model terms once.** While logged in to Hugging Face, open
-<https://huggingface.co/pyannote/speaker-diarization-community-1> and accept the conditions.
-Without this, `transcribe.py` cannot load the model.
 
 ### 2.4 Activate the environment in every new terminal
 
@@ -227,7 +221,7 @@ python dataset/podcast_pipeline.py status
 | `--quick` | off | Search only a few sources (testing) |
 | `--no-strict` | strict | Also process unreviewed search results (**not recommended**: may add Indian Tamil) |
 | `--cc-only` | off | Only YouTube videos with a Creative Commons licence |
-| `--no-keep-source-audio` | keep | Do not save whole recordings (saves disk, but `transcribe.py` needs them) |
+| `--keep-source-audio` | off | Also save each whole recording to `processed/sources/` (not needed for transcription) |
 | `--upload` | off | Upload when the run ends |
 | `--downloads / --decoders / --writers` | 6 / 6 / 12 | Parallel work. Lower these on a slow laptop or network |
 
@@ -247,19 +241,17 @@ Then run everything:
 python dataset/transcribe.py all
 ```
 
-`all` runs two steps, which can also be run on their own:
+There is no diarization: each clip is transcribed whole, in one API call, with no speaker labels.
 
 | Command | Runs on | What it does |
 |---|---|---|
-| `diarize` | Your GPU (pyannote) | Finds "who spoke when" over each **whole** recording, so `SPK_03` is the same person in every clip of that recording |
-| `transcribe` | OpenAI API | Splits each clip at speaker changes and transcribes each turn. Tamil is written in Tamil script, English words in Latin script |
-| `export` | – | Collects everything into `work/processed/transcripts.jsonl` |
+| `all` / `transcribe` | OpenAI API | Transcribes each clip. The clips of a recording go in order, with the title and the previous clip's text as context. Tamil is written in Tamil script, English words in Latin script |
+| `export` | – | Collects everything into `work/processed/transcripts.jsonl` (also run at the end of `all`) |
 
-Useful options: `--limit N`, `--source ID` (one recording), `--max-speakers 20`, `--workers 8`
-(parallel API calls), `--languages ta,en`, and `--backend diarize` (uses `gpt-4o-transcribe-diarize`;
-OpenAI shuts it down on 26 Feb 2027).
+Useful options: `--limit N`, `--source ID` (one recording), `--workers 8` (recordings transcribed in
+parallel), `--model gpt-transcribe`, `--languages ta,en`, `--prompt "..."`.
 
-Both steps can be resumed: run the same command again after a stop.
+It can be resumed: run the same command again after a stop.
 
 ---
 
@@ -285,9 +277,8 @@ work/
 ├── raw/                          temporary downloads
 └── processed/
     ├── clips/<source_id>/*.flac  the dataset clips (16 kHz mono)
-    ├── sources/<source_id>.flac  whole recordings (for diarization)
+    ├── sources/<source_id>.flac  whole recordings (only with --keep-source-audio)
     ├── metadata.jsonl            one line per clip
-    ├── diarization/<source_id>.json
     ├── transcripts/<source_id>/<clip_id>.json
     └── transcripts.jsonl
 ```
@@ -328,8 +319,7 @@ and were dropped. If too many good clips are dropped, lower `min_tamil_english` 
 | Problem | Fix |
 |---|---|
 | `No CUDA GPU available` | Run in WSL with the venv active. Check `nvidia-smi` and `torch.cuda.is_available()` |
-| `HF_TOKEN is not set in .env` | Create `.env` in the project root (section 2.3) |
-| `Could not load pyannote/...` | Accept the model terms on its Hugging Face page, and check the token has gated-repo read access |
+| `OPENAI_API_KEY is not set in .env` / `HF_TOKEN is not set in .env` | Create `.env` in the project root (section 2.3) |
 | `No module named 'yt_dlp'` | The environment is not active: `source ~/venvs/gpt_transcriber/bin/activate` |
 | YouTube downloads fail or ask you to sign in | `pip install -U yt-dlp deno`. YouTube changes often. Lower `--downloads` |
 | `no pending sources from trusted Sri Lankan channels` | Add sources to `sources.yaml`, or approve channels (section 4, step 1) |
@@ -344,7 +334,7 @@ and were dropped. If too many good clips are dropped, lower `min_tamil_english` 
 | File | Purpose |
 |---|---|
 | `dataset/podcast_pipeline.py` | Download, cut, filter and save clips. Also `status` and `upload` |
-| `dataset/transcribe.py` | Diarization and transcription |
+| `dataset/transcribe.py` | Transcription (OpenAI, no diarization) |
 | `dataset/sources.yaml` | What to download and what to skip |
 | `convert_whisper_pt.py` | Converts OpenAI `large-v3-turbo.pt` into `models/whisper-large-v3-turbo/` |
 | `requirements.txt` | Python packages (install CUDA PyTorch first) |

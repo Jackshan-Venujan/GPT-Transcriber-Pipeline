@@ -1118,7 +1118,7 @@ class Pipeline:
                 folder.mkdir(exist_ok=True)
                 rows, jobs = [], []
                 if source_pcm is not None and self.args.keep_source_audio:
-                    # the whole recording, needed to label speakers consistently across clips
+                    # the whole recording, kept only when asked for (--keep-source-audio)
                     jobs.append(pool.submit(save, self.source_audio / f"{row['id']}.flac", source_pcm))
                 for c in clips:
                     name = f"{row['id']}_{int(c['start'] * 1000):08d}"
@@ -1244,15 +1244,13 @@ def metadata(state: State) -> list[dict]:
 
 
 def add_transcripts(work: Path, rows: list[dict]) -> int:
-    """Adds text and speaker segments from processed/transcripts/ (written by transcribe.py)."""
+    """Adds the transcript text from processed/transcripts/ (written by transcribe.py)."""
     found = 0
     for r in rows:
         path = work / "processed" / "transcripts" / r["source_id"] / f"{r['clip_id']}.json"
         t = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         found += bool(t)
         r["text"] = t.get("text")
-        r["speaker_segments"] = json.dumps(t.get("segments") or [], ensure_ascii=False)
-        r["num_speakers"] = t.get("num_speakers")
         r["code_switch"] = t.get("code_switch")
     return found
 
@@ -1301,7 +1299,7 @@ CARD = """
 {hours:.2f} hours of Sri Lankan Tamil speech in {clips:,} clips of 10-15 seconds, from {sources}
 recordings by {channels} Sri Lankan podcast shows and YouTube channels. 16 kHz mono FLAC.
 Both pure Tamil ({tamil_hours:.1f} h) and Tamil-English code-switched speech
-({mixed_hours:.1f} h) are included. {transcribed:,} clips have automatic transcripts with speaker labels.
+({mixed_hours:.1f} h) are included. {transcribed:,} clips have automatic transcripts.
 
 Clips start and end in pauses found by voice activity detection. Clips that were noisy, clipped,
 duplicated, had music, were English only or were not recognised as Tamil were removed
@@ -1320,12 +1318,10 @@ automatically. Sources were limited to channels reviewed as Sri Lankan.
 | `language` | `tamil` or `tamil_english`, from automatic language identification |
 | `tamil_prob`, `english_prob`, `music_prob` | Automatic language and music scores |
 | `text` | Automatic transcript (Tamil script, English words in Latin script) |
-| `speaker_segments` | JSON list of `{{speaker, start, end, text}}`; speaker ids are consistent within a recording |
-| `num_speakers` | Speakers heard in the clip |
 | `code_switch` | `tamil`, `tamil_english` or `english`, from the script of the transcript |
 
 The recordings belong to their creators. An empty `license` means no reuse licence was stated.
-Transcripts and speaker labels are automatic and contain errors.
+Transcripts are automatic and contain errors.
 """
 
 
@@ -1353,7 +1349,6 @@ def upload(work: Path, state: State, repo: str):
         ds = ds.cast_column(name, Value("string"))
     for name in ("tamil_prob", "english_prob"):  # empty while the language check is disabled
         ds = ds.cast_column(name, Value("float32"))
-    ds = ds.cast_column("num_speakers", Value("int32"))
     ds = ds.cast_column("audio", Audio(sampling_rate=SR))
     ds.push_to_hub(repo, private=True, token=token, max_shard_size="500MB")
     card = DatasetCard.load(repo, token=token)
@@ -1396,8 +1391,8 @@ def main():
     )  # fmt: skip
     p.add_argument("--apply", action="store_true", help="channels: read the answers in channel_review.csv")
     p.add_argument(
-        "--keep-source-audio", action=argparse.BooleanOptionalAction, default=True,
-        help="also save each whole recording (needed by transcribe.py for consistent speaker labels)",
+        "--keep-source-audio", action=argparse.BooleanOptionalAction, default=False,
+        help="also save each whole recording to processed/sources/ (not needed for transcription)",
     )  # fmt: skip
     p.add_argument("--upload", action="store_true", help="upload when the run ends")
     p.add_argument("--repo", default="HelaAI/srilankan-tamil-speech")
